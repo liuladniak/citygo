@@ -82,24 +82,34 @@ const Cart = () => {
     if (expired.length) return;
     setPaymentError(null);
     const details = contactDetailsRef.current;
-    axios
-      .post(`${API_URL}/api/payment/create-payment-intent`, {
-        selectedCurrency,
-        bookings: bookings.map((b) => ({
-          user_id: user.id,
-          tour_id: b.tour_id,
-          time_slot_id: b.timeSlot.id,
-          tour_date: b.date,
-          adults: b.guests.adults,
-          children: b.guests.children,
-          infants: b.guests.infants,
-          contact_name: details.contact_name,
-          contact_email: details.contact_email,
-          contact_phone: details.contact_phone,
-          language: details.language,
-          special_requirements: details.special_requirements,
-        })),
-      })
+    // The server takes the guest from the sign-in token, not from the request body.
+    supabase.auth
+      .getSession()
+      .then(({ data }) =>
+        axios.post(
+          `${API_URL}/api/payment/create-payment-intent`,
+          {
+            selectedCurrency,
+            bookings: bookings.map((b) => ({
+              user_id: user.id,
+              tour_id: b.tour_id,
+              time_slot_id: b.timeSlot.id,
+              tour_date: b.date,
+              adults: b.guests.adults,
+              children: b.guests.children,
+              infants: b.guests.infants,
+              contact_name: details.contact_name,
+              contact_email: details.contact_email,
+              contact_phone: details.contact_phone,
+              language: details.language,
+              special_requirements: details.special_requirements,
+            })),
+          },
+          {
+            headers: { Authorization: `Bearer ${data.session?.access_token}` },
+          },
+        ),
+      )
       .then((res) => {
         setPaymentError(null);
         setClientSecret(res.data.clientSecret);
