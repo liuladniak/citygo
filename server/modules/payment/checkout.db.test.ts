@@ -20,9 +20,8 @@ vi.spyOn(console, "error").mockImplementation(() => {});
 import Stripe from "stripe";
 import { db, resetDb } from "../../test/db.js";
 import { makeTimeSlot, makeTour, makeUser } from "../../test/fixtures.js";
-import { knex } from "../../db/knex.js";
 import { bookingPayments, bookings } from "../../db/drizzle/schema.js";
-import webhook from "../../routes/webhook.js";
+import webhook from "./webhook.routes.js";
 import { resetExchangeRates } from "./exchangeRates.js";
 import payment from "./payment.routes.js";
 
@@ -38,7 +37,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   server.close();
-  await knex.destroy();
 });
 beforeEach(async () => {
   await resetDb();
