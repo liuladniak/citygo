@@ -11,7 +11,8 @@ vi.mock("axios", () => ({ default: { get: (...a: unknown[]) => getRates(...a) } 
 vi.spyOn(console, "error").mockImplementation(() => {});
 
 import { startApp } from "../../test/app.js";
-import { resetDb } from "../../test/db.js";
+import { db, resetDb } from "../../test/db.js";
+import { agencyRecurringUnavailabilities, tourUnavailableDates } from "../../db/drizzle/schema.js";
 import { makeTimeSlot, makeTour } from "../../test/fixtures.js";
 import { resetExchangeRates } from "./exchangeRates.js";
 import payment from "./payment.routes.js";
@@ -125,7 +126,8 @@ describe("POST /create-payment-intent", () => {
     await app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [booking] });
     expect(createIntent.mock.calls[0][0].metadata).toEqual({
       conversion_rate: "1",
-      booking_1_user_id: "7",
+      user_id: "7",
+      amounts: "12500", // (2 x 50 + 1 x 25) in cents
       booking_1_tour_id: String(tour.id),
       booking_1_time_slot_id: String(slot.id),
       booking_1_tour_date: "2099-06-01",
@@ -138,6 +140,20 @@ describe("POST /create-payment-intent", () => {
       booking_1_language: "tr",
       booking_1_special_requirements: "",
     });
+  });
+
+  it("refuses a day the tour or the agency is closed, whatever the browser showed", async () => {
+    const { tour, booking } = await book({ price: "100.00" });
+    const send = () => app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [booking] });
+    expect((await send()).status).toBe(200);
+
+    await db.insert(tourUnavailableDates).values({ tourId: tour.id, unavailableDate: "2099-06-01" });
+    expect((await send()).status).toBe(400);
+    await resetDb();
+
+    const again = await book({ price: "100.00" });
+    await db.insert(agencyRecurringUnavailabilities).values({ dayOfWeek: new Date("2099-06-01T00:00:00Z").getUTCDay() });
+    expect((await app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [again.booking] })).status).toBe(400);
   });
 
   it("treats omitted children as 0", async () => {

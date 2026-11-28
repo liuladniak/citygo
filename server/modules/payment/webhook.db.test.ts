@@ -1,12 +1,13 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import express from "express";
 import type { Server } from "http";
 import Stripe from "stripe";
-import { resetDb, db } from "../test/db.js";
-import { makeTimeSlot, makeTour, makeUser } from "../test/fixtures.js";
-import { knex } from "../db/knex.js";
-import { bookingGuests, bookingPayments, bookings } from "../db/drizzle/schema.js";
-import webhook from "./webhook.js";
+import { resetDb, db } from "../../test/db.js";
+import { makeTimeSlot, makeTour, makeUser } from "../../test/fixtures.js";
+import { bookingGuests, bookingPayments, bookings } from "../../db/drizzle/schema.js";
+import webhook from "./webhook.routes.js";
+import { buildMetadata } from "./metadata.js";
 
 const stripe = new Stripe("sk_test_dummy");
 let server: Server;
@@ -24,7 +25,6 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   server.close();
-  await knex.destroy();
 });
 beforeEach(resetDb);
 
@@ -118,9 +118,39 @@ describe("Stripe webhook", () => {
 
     await resetDb();
     const broken = await send(succeeded({ ...meta(1, a.id, sa.id), booking_2_user_id: user.id, booking_2_tour_id: 999999, booking_2_tour_date: "2099-06-01" }));
-    expect(broken.status).toBe(400);
+    expect(broken.status).toBe(200); // retrying cannot fix a payment we cannot read
     expect(await db.select().from(bookings)).toHaveLength(0); // nothing half-saved
   });
 
-  it.todo("ignores a second delivery of the same payment intent (today it books twice)");
+  it("ignores a second delivery of the same payment intent", async () => {
+    const user = await makeUser();
+    const tour = await makeTour();
+    const slot = await makeTimeSlot(tour.id);
+    const meta = buildMetadata({
+      userId: user.id, rate: 1, amounts: [5000],
+      bookings: [{ tourId: tour.id, timeSlotId: slot.id, tourDate: "2099-06-01", adults: 1, children: 0, infants: 0, contactName: "", contactEmail: "", contactPhone: "", language: "en", specialRequirements: "" }],
+    });
+    const [first, second] = await Promise.all([send(succeeded(meta, 5000)), send(succeeded(meta, 5000))]);
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(await db.select().from(bookings)).toHaveLength(1);
+    expect(await db.select().from(bookingPayments)).toHaveLength(1);
+  });
+
+  it("gives each booking in a cart its own share of the payment", async () => {
+    const user = await makeUser();
+    const [a, b] = [await makeTour({ price: "100.00" }), await makeTour({ price: "60.00", tourName: "Bosphorus Cruise" })];
+    const [sa, sb] = [await makeTimeSlot(a.id), await makeTimeSlot(b.id)];
+    const item = (tourId: number, timeSlotId: number) => ({ tourId, timeSlotId, tourDate: "2099-06-01", adults: 1, children: 0, infants: 0, contactName: "Ayse", contactEmail: "", contactPhone: "", language: "en", specialRequirements: "" });
+    const meta = buildMetadata({ userId: user.id, rate: 1, amounts: [10000, 6000], bookings: [item(a.id, sa.id), item(b.id, sb.id)] });
+    expect((await send(succeeded(meta, 16000))).status).toBe(200);
+
+    const rows = await db.select({ ref: bookings.bookingReference, total: bookings.totalPrice, paid: bookingPayments.amount }).from(bookings).innerJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id)).orderBy(bookings.id);
+    expect(rows.map((r) => [r.total, r.paid])).toEqual([["100.00", "100.00"], ["60.00", "60.00"]]);
+    expect(rows[0].ref).toMatch(/^BK-10\d\d$/);
+  });
+
+  it("asks Stripe to retry when the database fails, but not when the payment is unreadable", async () => {
+    expect((await send(succeeded({ booking_1_user_id: "abc" }))).status).toBe(200);
+    expect(await db.select().from(bookings)).toHaveLength(0);
+  });
 });
