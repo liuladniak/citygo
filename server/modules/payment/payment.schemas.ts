@@ -41,7 +41,8 @@ const quoteItem = z.object(guestFields).refine(withinGuestLimit, guestLimitError
 const intentItem = z
   .object({
     ...guestFields,
-    user_id: id,
+    // Older clients still send it; the signed-in user from the token wins when there is one.
+    user_id: id.optional(),
     time_slot_id: id,
     tour_date: dateString.refine((day) => !isPastDay(day), "Tour date must be in the future."),
     contact_name: text(100).default(""),

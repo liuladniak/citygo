@@ -22,7 +22,7 @@ import employeeRoutes from "./modules/employees/employees.routes.js";
 import paymentRoutes from "./modules/payment/payment.routes.js";
 import taskRoutes from "./modules/tasks/tasks.routes.js";
 import tourRoutes from "./modules/tours/tours.routes.js";
-import webhook from "./routes/webhook.js";
+import webhook from "./modules/payment/webhook.routes.js";
 import reviewRoutes from "./modules/reviews/reviews.routes.js";
 import miloRoutes, { deleteOldMiloMessages } from "./routes/miloRoutes.js";
 import miloHandoffRoutes from "./routes/miloHandoffRoutes.js";
