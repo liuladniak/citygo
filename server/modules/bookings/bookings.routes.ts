@@ -5,7 +5,10 @@ import { idParam } from "../../lib/schemas.js";
 import { bookings as guestBookings } from "../guest/guest.controller.js";
 import { bookingsQuery } from "../guest/guest.schemas.js";
 import * as controller from "./bookings.controller.js";
-import { analyticsQuery, guestsQuery, listQuery } from "./bookings.schemas.js";
+import {
+  analyticsQuery, assignBody, assignmentParams, cancelBody, createBody, guestNamesBody, guestsQuery, listQuery, patchGuestsBody,
+  paymentBody, setGuestsBody, updateBody,
+} from "./bookings.schemas.js";
 
 /**
  * Mounted at /api/bookings after requireAuth and before the staff gate.
@@ -34,5 +37,17 @@ router.get("/guests", managers, validate({ query: guestsQuery }), controller.gue
 router.get("/:id/assignments", validate({ params: idParam }), controller.assignments);
 router.get("/:id/voucher", validate({ params: idParam }), controller.voucher);
 router.get("/:id", validate({ params: idParam }), controller.detail);
+
+// Any staff member may add and edit bookings (associates only their contact details); money, guests and guides are for managers.
+router.post("/admin", validate({ body: createBody }), controller.create);
+router.patch("/:id", validate({ params: idParam, body: updateBody }), controller.update);
+router.post("/:id/guests", managers, validate({ params: idParam, body: setGuestsBody }), controller.setGuests);
+router.patch("/:id/guests", managers, validate({ params: idParam, body: patchGuestsBody }), controller.changeGuests);
+router.post("/:id/guest-names", managers, validate({ params: idParam, body: guestNamesBody }), controller.guestNames);
+router.post("/:id/payments", managers, validate({ params: idParam, body: paymentBody }), controller.addPayment);
+router.post("/:id/cancel", managers, validate({ params: idParam, body: cancelBody }), controller.cancel);
+router.post("/:id/reminder", managers, validate({ params: idParam }), controller.reminder);
+router.post("/:id/assignments", managers, validate({ params: idParam, body: assignBody }), controller.assign);
+router.delete("/:id/assignments/:assignmentId", managers, validate({ params: assignmentParams }), controller.unassign);
 
 export default router;

@@ -6,10 +6,9 @@ import { makeTour, makeUser } from "../../test/fixtures.js";
 import { bookings } from "../../db/drizzle/schema.js";
 import { requireStaff } from "../../middleware/auth.js";
 import bookingsModule, { guestBookingRoutes } from "./bookings.routes.js";
-import legacyBookingRoutes from "../../routes/bookingRoutes.js";
 
 // The legacy router pulls in the queue and Redis; none of that runs in these tests.
-vi.mock("../../queues/notificationQueue.js", () => ({ notificationQueue: { add: vi.fn() } }));
+vi.mock("../../queues/notificationQueue.js", () => ({ notificationQueue: { add: vi.fn().mockResolvedValue(undefined) } }));
 vi.mock("../../lib/redis.js", () => ({ getRedis: vi.fn() }));
 
 const ME = "11111111-1111-4111-8111-111111111111";
@@ -17,7 +16,7 @@ const ME = "11111111-1111-4111-8111-111111111111";
 // Same order as index.js: guest's own bookings first, then the staff gate, then the staff routes.
 const mounted = () => {
   const r = express.Router();
-  r.use(guestBookingRoutes, requireStaff, bookingsModule, legacyBookingRoutes);
+  r.use(guestBookingRoutes, requireStaff, bookingsModule);
   return r;
 };
 
