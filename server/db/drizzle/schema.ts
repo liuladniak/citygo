@@ -43,6 +43,11 @@ export const bookings = pgTable("bookings", {
 	unique("unique_booking_reference").on(table.bookingReference),
 	check("booking_time_logic", sql`((is_custom_tour = false) AND (time_slot_id IS NOT NULL) AND (start_time IS NULL) AND (end_time IS NULL)) OR ((is_custom_tour = true) AND (time_slot_id IS NULL) AND (start_time IS NOT NULL) AND (end_time IS NOT NULL))`),
 	check("bookings_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'pending'::character varying, 'confirmed'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])`),
+	index("bookings_tour_date_idx").using("btree", table.tourDate),
+	index("bookings_status_tour_date_idx").using("btree", table.status, table.tourDate),
+	index("bookings_created_at_idx").using("btree", table.createdAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
+	index("bookings_tour_id_idx").using("btree", table.tourId),
+	index("bookings_time_slot_id_idx").using("btree", table.timeSlotId),
 ]);
 
 export const agencyUnavailableDates = pgTable("agency_unavailable_dates", {
@@ -104,6 +109,7 @@ export const bookingGuestNames = pgTable("booking_guest_names", {
 			foreignColumns: [bookings.id],
 			name: "booking_guest_names_booking_id_fkey"
 		}).onDelete("cascade"),
+	index("booking_guest_names_booking_id_idx").using("btree", table.bookingId),
 ]);
 
 export const userRoles = pgTable("user_roles", {
@@ -137,6 +143,8 @@ export const bookingPayments = pgTable("booking_payments", {
 			foreignColumns: [bookings.id],
 			name: "booking_payments_booking_id_fkey"
 		}).onDelete("cascade"),
+	index("booking_payments_booking_status_idx").using("btree", table.bookingId, table.status),
+	index("booking_payments_notes_idx").using("btree", table.notes),
 ]);
 
 export const bookingsOld = pgTable("bookings_old", {
@@ -188,19 +196,8 @@ export const highlights = pgTable("highlights", {
 			foreignColumns: [tours.id],
 			name: "highlights_tour_id_fkey"
 		}).onDelete("cascade"),
+	index("highlights_tour_id_idx").using("btree", table.tourId),
 ]);
-
-export const knexMigrations = pgTable("knex_migrations", {
-	id: serial().primaryKey().notNull(),
-	name: varchar({ length: 255 }),
-	batch: integer(),
-	migrationTime: timestamp("migration_time", { withTimezone: true, mode: 'string' }),
-});
-
-export const knexMigrationsLock = pgTable("knex_migrations_lock", {
-	index: serial().primaryKey().notNull(),
-	isLocked: integer("is_locked"),
-});
 
 export const images = pgTable("images", {
 	id: serial().primaryKey().notNull(),
@@ -214,6 +211,7 @@ export const images = pgTable("images", {
 			foreignColumns: [tours.id],
 			name: "images_tour_id_fkey"
 		}).onDelete("cascade"),
+	index("images_tour_id_idx").using("btree", table.tourId),
 ]);
 
 export const articleImages = pgTable("article_images", {
@@ -247,6 +245,8 @@ export const bookingAssignments = pgTable("booking_assignments", {
 			foreignColumns: [employees.id],
 			name: "booking_assignments_guide_id_fkey"
 		}).onDelete("restrict"),
+	index("booking_assignments_booking_status_idx").using("btree", table.bookingId, table.status),
+	index("booking_assignments_guide_id_idx").using("btree", table.guideId),
 ]);
 
 export const tourRecurringUnavailabilities = pgTable("tour_recurring_unavailabilities", {
@@ -263,6 +263,7 @@ export const tourRecurringUnavailabilities = pgTable("tour_recurring_unavailabil
 			name: "tour_recurring_unavailabilities_tour_id_fkey"
 		}),
 	check("tour_recurring_unavailabilities_day_of_week_check", sql`(day_of_week >= 0) AND (day_of_week <= 6)`),
+	index("tour_recurring_unavailabilities_tour_id_idx").using("btree", table.tourId),
 ]);
 
 export const users = pgTable("users", {
@@ -322,6 +323,7 @@ export const tourUnavailableDates = pgTable("tour_unavailable_dates", {
 			foreignColumns: [tours.id],
 			name: "tour_unavailable_dates_tour_id_fkey"
 		}),
+	index("tour_unavailable_dates_tour_date_idx").using("btree", table.tourId, table.unavailableDate),
 ]);
 
 export const tourTimeSlots = pgTable("tour_time_slots", {
@@ -337,6 +339,7 @@ export const tourTimeSlots = pgTable("tour_time_slots", {
 			foreignColumns: [tours.id],
 			name: "fk_tour_time_slots_tour"
 		}).onDelete("cascade"),
+	index("tour_time_slots_tour_id_idx").using("btree", table.tourId),
 ]);
 
 export const articles = pgTable("articles", {
@@ -373,6 +376,7 @@ export const tourItineraryCoordinates = pgTable("tour_itinerary_coordinates", {
 			foreignColumns: [tours.id],
 			name: "fk_tour_itinerary_tour"
 		}).onDelete("cascade"),
+	index("tour_itinerary_coordinates_tour_id_idx").using("btree", table.tourId),
 ]);
 
 export const bookingActivityLog = pgTable("booking_activity_log", {
@@ -389,6 +393,7 @@ export const bookingActivityLog = pgTable("booking_activity_log", {
 			foreignColumns: [bookings.id],
 			name: "booking_activity_log_booking_id_fkey"
 		}).onDelete("cascade"),
+	index("booking_activity_log_booking_id_idx").using("btree", table.bookingId),
 ]);
 
 export const reviews = pgTable("reviews", {
@@ -496,6 +501,7 @@ export const tourActivityLog = pgTable("tour_activity_log", {
 			foreignColumns: [tours.id],
 			name: "tour_activity_log_tour_id_fkey"
 		}).onDelete("cascade"),
+	index("tour_activity_log_tour_id_idx").using("btree", table.tourId, table.createdAt.desc().nullsFirst()),
 ]);
 
 export const tasks = pgTable("tasks", {
@@ -536,6 +542,8 @@ export const tasks = pgTable("tasks", {
 			foreignColumns: [employees.id],
 			name: "tasks_created_by_fkey"
 		}).onDelete("set null"),
+	index("tasks_status_idx").using("btree", table.status),
+	index("tasks_assigned_to_idx").using("btree", table.assignedTo),
 ]);
 
 export const taskComments = pgTable("task_comments", {
@@ -555,6 +563,7 @@ export const taskComments = pgTable("task_comments", {
 			foreignColumns: [tasks.id],
 			name: "task_comments_task_id_fkey"
 		}).onDelete("cascade"),
+	index("task_comments_task_id_idx").using("btree", table.taskId),
 ]);
 // Supabase's own auth.users table (uuid ids). Not managed by this repo.
 export const usersInAuth = authUsers;
