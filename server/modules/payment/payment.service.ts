@@ -84,10 +84,8 @@ async function assertDaysOpen(bookings: IntentBody["bookings"]) {
   }
 }
 
-/** `userId` is the signed-in guest. Only checkouts from clients that predate sign-in headers fall back to the body. */
-export async function createPaymentIntent({ bookings, selectedCurrency }: IntentBody, userId: number | null) {
-  const buyerId = userId ?? bookings[0].user_id;
-  if (!buyerId) throw badRequest("Please sign in to pay.");
+/** `buyerId` is the signed-in guest, taken from the token and never from the request body. */
+export async function createPaymentIntent({ bookings, selectedCurrency }: IntentBody, buyerId: number) {
   const found = await loadTours(bookings.map((b) => b.tour_id));
   const rate = await getExchangeRate(selectedCurrency);
 

@@ -1,6 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const createIntent = vi.fn();
+const auth = vi.hoisted(() => ({ supabaseId: "" }));
+vi.mock("../../middleware/clientAuth.js", () => ({
+  requireClientAuth: (req: any, res: any, next: () => void) => {
+    if (!auth.supabaseId) return res.status(401).json({ error: "Unauthorized" });
+    req.userId = auth.supabaseId;
+    next();
+  },
+}));
 const getRates = vi.fn();
 vi.mock("stripe", () => ({
   default: class {
@@ -13,15 +21,18 @@ vi.spyOn(console, "error").mockImplementation(() => {});
 import { startApp } from "../../test/app.js";
 import { db, resetDb } from "../../test/db.js";
 import { agencyRecurringUnavailabilities, tourUnavailableDates } from "../../db/drizzle/schema.js";
-import { makeTimeSlot, makeTour } from "../../test/fixtures.js";
+import { makeTimeSlot, makeTour, makeUser } from "../../test/fixtures.js";
 import { resetExchangeRates } from "./exchangeRates.js";
 import payment from "./payment.routes.js";
 
 let app: Awaited<ReturnType<typeof startApp>>;
 beforeAll(async () => (app = await startApp(payment)));
 afterAll(() => app.close());
+let guest: Awaited<ReturnType<typeof makeUser>>;
 beforeEach(async () => {
   await resetDb();
+  guest = await makeUser({ supabaseId: "33333333-3333-4333-8333-333333333333" });
+  auth.supabaseId = guest.supabaseId;
   resetExchangeRates();
   createIntent.mockReset().mockResolvedValue({ client_secret: "secret_123" });
   getRates.mockReset().mockResolvedValue({ data: { rates: { EUR: 0.9, TRY: 30 } } });
@@ -102,7 +113,7 @@ describe("POST /create-payment-intent", () => {
   const book = async (tourOverrides = {}, extra = {}) => {
     const tour = await makeTour(tourOverrides);
     const slot = await makeTimeSlot(tour.id);
-    return { tour, slot, booking: { user_id: 7, tour_id: tour.id, time_slot_id: slot.id, tour_date: "2099-06-01", ...guests(2, 1), ...extra } };
+    return { tour, slot, booking: { tour_id: tour.id, time_slot_id: slot.id, tour_date: "2099-06-01", ...guests(2, 1), ...extra } };
   };
 
   it("charges the server-side total in the smallest currency unit", async () => {
@@ -126,7 +137,7 @@ describe("POST /create-payment-intent", () => {
     await app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [booking] });
     expect(createIntent.mock.calls[0][0].metadata).toEqual({
       conversion_rate: "1",
-      user_id: "7",
+      user_id: String(guest.id),
       amounts: "12500", // (2 x 50 + 1 x 25) in cents
       booking_1_tour_id: String(tour.id),
       booking_1_time_slot_id: String(slot.id),
@@ -149,7 +160,7 @@ describe("POST /create-payment-intent", () => {
 
     await db.insert(tourUnavailableDates).values({ tourId: tour.id, unavailableDate: "2099-06-01" });
     expect((await send()).status).toBe(400);
-    await resetDb();
+    await db.delete(tourUnavailableDates);
 
     const again = await book({ price: "100.00" });
     await db.insert(agencyRecurringUnavailabilities).values({ dayOfWeek: new Date("2099-06-01T00:00:00Z").getUTCDay() });
@@ -174,13 +185,22 @@ describe("POST /create-payment-intent", () => {
     expect(createIntent).not.toHaveBeenCalled();
   });
 
-  it("needs a user and a time slot that belongs to the tour, because the webhook does", async () => {
+  it("charges the signed-in guest, ignores a user id in the body, and refuses a visitor", async () => {
+    const { booking } = await book();
+    const other = await makeUser({ email: "other@example.test", supabaseId: "44444444-4444-4444-8444-444444444444" });
+    await app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [{ ...booking, user_id: other.id }] });
+    expect(createIntent.mock.calls[0][0].metadata.user_id).toBe(String(guest.id));
+
+    auth.supabaseId = "";
+    expect((await app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [booking] })).status).toBe(401);
+  });
+
+  it("needs a time slot that belongs to the tour, because the webhook does", async () => {
     const { booking } = await book();
     const other = await makeTour({ tourName: "Bosphorus Cruise" });
     const otherSlot = await makeTimeSlot(other.id);
     const send = (extra: object) => app.post("/create-payment-intent", { selectedCurrency: "USD", bookings: [{ ...booking, ...extra }] });
 
-    expect((await send({ user_id: undefined })).status).toBe(400);
     expect((await send({ time_slot_id: undefined })).status).toBe(400);
     expect(await send({ time_slot_id: otherSlot.id })).toMatchObject({
       status: 400,
