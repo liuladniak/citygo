@@ -1,5 +1,7 @@
 import express from "express";
-import { knex } from "../db/knex.js";
+import { asc, eq, ne } from "drizzle-orm";
+import { db } from "../db/index.js";
+import { tourRatingSummary, tours } from "../db/drizzle/schema.js";
 import { getAiItinerary } from "../services/aiService.js";
 import axios from "axios";
 import { redact } from "../lib/redact.js";
@@ -12,25 +14,26 @@ const router = express.Router();
 
 const getTourContext = async (message) => {
   try {
-    const tours = await knex("tours")
-      .leftJoin("tour_rating_summary as trs", "tours.id", "trs.tour_id")
-      .select(
-        "tours.tour_name",
-        "tours.price",
-        "tours.duration",
-        "tours.category",
-        "tours.overview",
-        "tours.slug",
-        "trs.avg_rating",
-        "trs.review_count",
-      )
-      .where("tours.status", "!=", "draft")
-      .orderBy("tours.id");
+    const rows = await db
+      .select({
+        tour_name: tours.tourName,
+        price: tours.price,
+        duration: tours.duration,
+        category: tours.category,
+        overview: tours.overview,
+        slug: tours.slug,
+        avg_rating: tourRatingSummary.avgRating,
+        review_count: tourRatingSummary.reviewCount,
+      })
+      .from(tours)
+      .leftJoin(tourRatingSummary, eq(tours.id, tourRatingSummary.tourId))
+      .where(ne(tours.status, "draft"))
+      .orderBy(asc(tours.id));
 
     const msg = message.toLowerCase();
 
     // keyword matching — score each tour by relevance
-    const scored = tours.map((t) => {
+    const scored = rows.map((t) => {
       let score = 0;
       const text = `${t.tour_name} ${t.overview} ${t.category}`.toLowerCase();
 

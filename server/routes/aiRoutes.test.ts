@@ -11,11 +11,11 @@ vi.mock("../lib/aiCaps.js", () => ({
   getLimits: () => ({ perIp: 5, global: 150 }),
 }));
 vi.mock("../lib/redis.js", () => ({ getRedis: () => ({}) }));
-vi.mock("../db/knex.js", () => {
-  const q: any = () => q;
-  for (const m of ["leftJoin", "select", "where", "orderBy"]) q[m] = () => q;
+vi.mock("../db/index.js", () => {
+  const q: any = {};
+  for (const m of ["select", "from", "leftJoin", "where", "orderBy"]) q[m] = () => q;
   q.then = (resolve: (v: unknown[]) => void) => resolve([]);
-  return { knex: () => q };
+  return { db: q };
 });
 vi.mock("../services/aiService.js", () => ({ getAiItinerary: vi.fn() }));
 
