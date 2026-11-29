@@ -2,29 +2,11 @@ import { Router } from "express";
 import { requireRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { idParam } from "../../lib/schemas.js";
-import { bookings as guestBookings } from "../guest/guest.controller.js";
-import { bookingsQuery } from "../guest/guest.schemas.js";
 import * as controller from "./bookings.controller.js";
 import {
   analyticsQuery, assignBody, assignmentParams, cancelBody, createBody, guestNamesBody, guestsQuery, listQuery, patchGuestsBody,
   paymentBody, setGuestsBody, updateBody,
 } from "./bookings.schemas.js";
-
-/**
- * Mounted at /api/bookings after requireAuth and before the staff gate.
- * The site's account page still calls GET /api/bookings?userId=; it answers from the signed-in
- * guest's own bookings. Remove once no live client uses it (the new path is /api/client/bookings).
- */
-export const guestBookingRoutes = Router();
-guestBookingRoutes.get(
-  "/",
-  (req, _res, next) => {
-    Object.assign(req, { userId: (req as unknown as { user: { id: string } }).user.id });
-    next();
-  },
-  validate({ query: bookingsQuery }),
-  guestBookings,
-);
 
 /** Staff only: the caller mounts requireStaff in front. Static paths come before /:id. */
 const router = Router();
