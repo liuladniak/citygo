@@ -7,8 +7,8 @@ export const quote = asyncHandler(async (req, res) => {
   res.json(await quoteCart(req.body));
 });
 
-// optionalClientAuth sets userId when the site sent its sign-in token.
+// requireClientAuth puts the signed-in guest's Supabase id on the request.
 export const intent = asyncHandler(async (req, res) => {
-  const supabaseId = (req as Request & { userId?: string }).userId;
-  res.json(await createPaymentIntent(req.body, supabaseId ? await requireInternalUserId(supabaseId) : null));
+  const supabaseId = (req as Request & { userId: string }).userId;
+  res.json(await createPaymentIntent(req.body, await requireInternalUserId(supabaseId)));
 });

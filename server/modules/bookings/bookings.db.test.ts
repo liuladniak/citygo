@@ -2,21 +2,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import express from "express";
 import { startApp } from "../../test/app.js";
 import { db, resetDb } from "../../test/db.js";
-import { makeTour, makeUser } from "../../test/fixtures.js";
 import { bookings } from "../../db/drizzle/schema.js";
 import { requireStaff } from "../../middleware/auth.js";
-import bookingsModule, { guestBookingRoutes } from "./bookings.routes.js";
+import bookingsModule from "./bookings.routes.js";
 
 // The legacy router pulls in the queue and Redis; none of that runs in these tests.
 vi.mock("../../queues/notificationQueue.js", () => ({ notificationQueue: { add: vi.fn().mockResolvedValue(undefined) } }));
 vi.mock("../../lib/redis.js", () => ({ getRedis: vi.fn() }));
 
-const ME = "11111111-1111-4111-8111-111111111111";
-
-// Same order as index.js: guest's own bookings first, then the staff gate, then the staff routes.
+// Same order as index.js: the staff gate, then the staff routes.
 const mounted = () => {
   const r = express.Router();
-  r.use(guestBookingRoutes, requireStaff, bookingsModule);
+  r.use(requireStaff, bookingsModule);
   return r;
 };
 
@@ -51,28 +48,8 @@ describe("who can use /api/bookings", () => {
   });
 });
 
-describe("GET /?userId= (the site's account page)", () => {
-  it("returns only the signed-in guest's own bookings and refuses someone else's id", async () => {
-    const tour = await makeTour({ slug: "own-bookings" });
-    const me = await makeUser({ email: "me@example.test", supabaseId: "00000000-0000-0000-0000-000000000001" });
-    const other = await makeUser({ email: "other@example.test", supabaseId: ME });
-    const base = { tourId: tour.id, isCustomTour: true, startTime: "09:00:00", endTime: "12:00:00", primaryContactName: "G", source: "website", status: "confirmed" };
-    await db.insert(bookings).values([
-      { ...base, tourDate: "2026-12-01", bookingReference: "BK-OWN-1", userId: me.id },
-      { ...base, tourDate: "2026-12-02", bookingReference: "BK-OTHER-1", userId: other.id },
-    ]);
-
-    const mine = await guest.get(`/?userId=${me.id}`);
-    expect(mine.status).toBe(200);
-    expect(mine.body.map((b: any) => b.booking_reference)).toEqual(["BK-OWN-1"]);
-    expect(mine.body[0]).not.toHaveProperty("notes");
-
-    expect((await guest.get(`/?userId=${other.id}`)).status).toBe(403);
-  });
-});
-
 // --- Reads moved into the module ---------------------------------------------------------------
-import { assignGuide, makeBooking, makeEmployee, makeTimeSlot } from "../../test/fixtures.js";
+import { assignGuide, makeBooking, makeEmployee, makeTimeSlot, makeTour } from "../../test/fixtures.js";
 import { bookingGuestNames, bookingGuests, bookingPayments } from "../../db/drizzle/schema.js";
 import { analytics, dashboardStats } from "./bookings.service.js";
 

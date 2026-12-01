@@ -91,7 +91,6 @@ const Cart = () => {
           {
             selectedCurrency,
             bookings: bookings.map((b) => ({
-              user_id: user.id,
               tour_id: b.tour_id,
               time_slot_id: b.timeSlot.id,
               tour_date: b.date,
