@@ -5,6 +5,13 @@ import express from "express";
 import type { Server } from "http";
 
 const createIntent = vi.fn();
+const auth = vi.hoisted(() => ({ supabaseId: "" }));
+vi.mock("../../middleware/clientAuth.js", () => ({
+  requireClientAuth: (req: any, _res: any, next: () => void) => {
+    req.userId = auth.supabaseId;
+    next();
+  },
+}));
 vi.mock("stripe", async (importOriginal) => {
   const actual = await importOriginal<typeof import("stripe")>();
   return {
@@ -46,7 +53,8 @@ beforeEach(async () => {
 
 describe("checkout", () => {
   it("books exactly what was quoted and charged", async () => {
-    const user = await makeUser();
+    const user = await makeUser({ supabaseId: "55555555-5555-4555-8555-555555555555" });
+    auth.supabaseId = user.supabaseId;
     const tour = await makeTour({ price: "100.00", featured: true });
     const slot = await makeTimeSlot(tour.id);
 
@@ -56,7 +64,7 @@ describe("checkout", () => {
       body: JSON.stringify({
         selectedCurrency: "EUR",
         bookings: [{
-          user_id: user.id, tour_id: tour.id, time_slot_id: slot.id, tour_date: "2099-06-01",
+          tour_id: tour.id, time_slot_id: slot.id, tour_date: "2099-06-01",
           adults: 2, children: 1, contact_name: "Ayse Demir", contact_email: "ayse@example.com",
           contact_phone: "+90 532 000 00 00", special_requirements: "Vegetarian lunch",
         }],
