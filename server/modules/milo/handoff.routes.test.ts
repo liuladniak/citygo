@@ -8,10 +8,10 @@ const { store, notify } = vi.hoisted(() => ({
 }));
 // The per-IP hourly limit is express-rate-limit's job; take it out so these tests see our own rules.
 vi.mock("express-rate-limit", () => ({ default: () => (_q: unknown, _r: unknown, n: () => void) => n() }));
-vi.mock("../realtime/dbStore.js", () => ({ dbStore: store }));
-vi.mock("../lib/telegram.js", () => ({ notifyTelegram: (...a: unknown[]) => notify(...a) }));
+vi.mock("../../realtime/dbStore.js", () => ({ dbStore: store }));
+vi.mock("../../lib/telegram.js", () => ({ notifyTelegram: (...a: unknown[]) => notify(...a) }));
 
-import routes from "./miloHandoffRoutes.js";
+import routes from "./handoff.routes.js";
 
 let server: Server;
 let base: string;
