@@ -1,9 +1,9 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { lt, sql } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { miloMessages } from "../db/drizzle/schema.js";
-import { redact, MAX_REPLY } from "../lib/redact.js";
+import { db } from "../../db/index.js";
+import { miloMessages } from "../../db/drizzle/schema.js";
+import { redact, MAX_REPLY } from "../../lib/redact.js";
 
 const router = express.Router();
 

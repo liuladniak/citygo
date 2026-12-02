@@ -8,17 +8,17 @@ const { execute } = vi.hoisted(() => {
   process.env.SUPABASE_SERVICE_KEY = "test-key";
   return { execute: vi.fn() };
 });
-vi.mock("../db/index.js", () => ({ db: { execute } }));
+vi.mock("../../db/index.js", () => ({ db: { execute } }));
 // Real role check; only the token lookup is replaced: the test sends the role in a header.
-vi.mock("../middleware/auth.js", async (orig) => ({
-  ...(await orig<typeof import("../middleware/auth.js")>()),
+vi.mock("../../middleware/auth.js", async (orig) => ({
+  ...(await orig<typeof import("../../middleware/auth.js")>()),
   requireAuth: (req: any, _res: unknown, next: () => void) => {
     req.role = req.headers["x-test-role"];
     next();
   },
 }));
 
-import routes from "./miloReviewRoutes.js";
+import routes from "./review.routes.js";
 
 let server: Server;
 let base: string;

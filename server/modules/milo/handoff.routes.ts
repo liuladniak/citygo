@@ -1,10 +1,10 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { redact } from "../lib/redact.js";
-import { notifyTelegram } from "../lib/telegram.js";
-import { SESSION_ID, newToken, hashToken, cleanName, cleanEmail } from "../lib/handoff.js";
-import { dbStore } from "../realtime/dbStore.js";
-import { isAgentOnline } from "../realtime/presence.js";
+import { redact } from "../../lib/redact.js";
+import { notifyTelegram } from "../../lib/telegram.js";
+import { SESSION_ID, newToken, hashToken, cleanName, cleanEmail } from "../../lib/handoff.js";
+import { dbStore } from "../../realtime/dbStore.js";
+import { isAgentOnline } from "../../realtime/presence.js";
 
 const router = express.Router();
 

@@ -3,11 +3,11 @@ import express from "express";
 import type { Server } from "http";
 
 const values = vi.fn();
-vi.mock("../db/index.js", () => ({
+vi.mock("../../db/index.js", () => ({
   db: { insert: () => ({ values }) },
 }));
 
-import miloRoutes from "./miloRoutes.js";
+import miloRoutes from "./log.routes.js";
 
 let server: Server;
 let base: string;
