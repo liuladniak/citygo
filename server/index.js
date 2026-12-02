@@ -12,7 +12,7 @@ import { promClient, metricsMiddleware } from "./metrics.js";
 import { requireAuth, requireStaff, authenticateToken } from "./middleware/auth.js";
 import contactRoutes from "./modules/contact/contact.routes.js";
 import activityRoutes from "./modules/activity/activity.routes.js";
-import aiRoutes from "./routes/aiRoutes.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
 import articleRoutes from "./modules/articles/articles.routes.js";
 import profileRoutes from "./modules/profile/profile.routes.js";
 import bookingsModule from "./modules/bookings/bookings.routes.js";

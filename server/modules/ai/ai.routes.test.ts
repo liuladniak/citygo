@@ -6,20 +6,20 @@ const post = vi.fn();
 const checkAiCaps = vi.fn();
 
 vi.mock("axios", () => ({ default: { post: (...a: unknown[]) => post(...a) } }));
-vi.mock("../lib/aiCaps.js", () => ({
+vi.mock("../../lib/aiCaps.js", () => ({
   checkAiCaps: (...a: unknown[]) => checkAiCaps(...a),
   getLimits: () => ({ perIp: 5, global: 150 }),
 }));
-vi.mock("../lib/redis.js", () => ({ getRedis: () => ({}) }));
-vi.mock("../db/index.js", () => {
+vi.mock("../../lib/redis.js", () => ({ getRedis: () => ({}) }));
+vi.mock("../../db/index.js", () => {
   const q: any = {};
   for (const m of ["select", "from", "leftJoin", "where", "orderBy"]) q[m] = () => q;
   q.then = (resolve: (v: unknown[]) => void) => resolve([]);
   return { db: q };
 });
-vi.mock("../services/aiService.js", () => ({ getAiItinerary: vi.fn() }));
+vi.mock("../../services/aiService.js", () => ({ getAiItinerary: vi.fn() }));
 
-import aiRoutes from "./aiRoutes.js";
+import aiRoutes from "./ai.routes.js";
 
 let server: Server;
 let url: string;

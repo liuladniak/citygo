@@ -1,14 +1,14 @@
 import express from "express";
 import { asc, eq, ne } from "drizzle-orm";
-import { db } from "../db/index.js";
-import { tourRatingSummary, tours } from "../db/drizzle/schema.js";
-import { getAiItinerary } from "../services/aiService.js";
+import { db } from "../../db/index.js";
+import { tourRatingSummary, tours } from "../../db/drizzle/schema.js";
+import { getAiItinerary } from "../../services/aiService.js";
 import axios from "axios";
-import { redact } from "../lib/redact.js";
-import { checkAiCaps } from "../lib/aiCaps.js";
-import { getRedis } from "../lib/redis.js";
-import { isOwner } from "../lib/ownerKey.js";
-import { getLimits } from "../lib/aiCaps.js";
+import { redact } from "../../lib/redact.js";
+import { checkAiCaps } from "../../lib/aiCaps.js";
+import { getRedis } from "../../lib/redis.js";
+import { isOwner } from "../../lib/ownerKey.js";
+import { getLimits } from "../../lib/aiCaps.js";
 
 const router = express.Router();
 
