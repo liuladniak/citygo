@@ -5,7 +5,7 @@ Production tour-booking platform for Istanbul city tours. It is also the owner's
 ## Apps
 - `client/` – public site. React + Vite, SCSS, Redux Toolkit, Stripe.
 - `dashboard/` – staff dashboard. React + TypeScript + Vite, shadcn/ui.
-- `server/` – Express API (ES modules, Drizzle, Knex is gone). Feature code is TypeScript in `server/modules/`; `index.js`, `middleware/` and `routes/aiRoutes.js` are still JS. Postgres on Supabase, auth via Supabase.
+- `server/` – Express API (ES modules, Drizzle, Knex is gone). Feature code is TypeScript in `server/modules/`; `index.js`, `middleware/` and `modules/ai/ai.routes.js` are still JS. Postgres on Supabase, auth via Supabase.
 - `ai-service/` – FastAPI service behind the Milo chat widget (Gemini).
 - `notifications/` – BullMQ worker (TypeScript) that sends emails via Brevo SMTP.
 - `scripts/seeder/` – Python seeder for dashboard demo data.
@@ -66,4 +66,4 @@ Keep tests few and high-value. Do not aim for coverage numbers.
 
 ## Roadmap
 - Milo chat: guided FAQ chips first, then a rate-limited AI fallback, then a human handoff (Socket.IO + Telegram) with recorded transcripts.
-- Server layout (migration of the main routes is done): one folder per feature in `server/modules/<name>/` (`*.routes.ts` wires `validate()` and a controller, `*.controller.ts` stays thin, `*.service.ts` holds the logic and Drizzle queries, `*.schemas.ts` holds the zod schemas). Errors are thrown as `HttpError` (`lib/errors.ts`) and answered by `middleware/errorHandler.ts`. `modules/payment/` is a good example. Still to move into modules: the Milo and AI routes in `routes/`. `create-payment-intent` takes the guest from the sign-in token (`requireClientAuth`); guests read their own bookings at `/api/client/bookings`, and `/api/bookings` is staff only.
+- Server layout (migration of the main routes is done): one folder per feature in `server/modules/<name>/` (`*.routes.ts` wires `validate()` and a controller, `*.controller.ts` stays thin, `*.service.ts` holds the logic and Drizzle queries, `*.schemas.ts` holds the zod schemas). Errors are thrown as `HttpError` (`lib/errors.ts`) and answered by `middleware/errorHandler.ts`. `modules/payment/` is a good example. The Milo routes (`modules/milo/`) and AI route (`modules/ai/`) were moved as they were and are not yet split into controller, service and schemas. `create-payment-intent` takes the guest from the sign-in token (`requireClientAuth`); guests read their own bookings at `/api/client/bookings`, and `/api/bookings` is staff only.
