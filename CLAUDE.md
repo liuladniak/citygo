@@ -5,7 +5,7 @@ Production tour-booking platform for Istanbul city tours. It is also the owner's
 ## Apps
 - `client/` – public site. React + Vite, SCSS, Redux Toolkit, Stripe.
 - `dashboard/` – staff dashboard. React + TypeScript + Vite, shadcn/ui.
-- `server/` – Express API (ES modules, Drizzle, Knex is gone). Feature code is TypeScript in `server/modules/`; `index.js`, `middleware/` and `modules/ai/ai.routes.js` are still JS. Postgres on Supabase, auth via Supabase.
+- `server/` – Express API (ES modules, Drizzle, Knex is gone). Feature code is TypeScript in `server/modules/`; `index.js`, `modules/ai/ai.routes.js` and the `services/` email and AI helpers are still JS. Postgres on Supabase, auth via Supabase.
 - `ai-service/` – FastAPI service behind the Milo chat widget (Gemini).
 - `notifications/` – BullMQ worker (TypeScript) that sends emails via Brevo SMTP.
 - `scripts/seeder/` – Python seeder for dashboard demo data.
