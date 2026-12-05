@@ -5,7 +5,7 @@ Production tour-booking platform for Istanbul city tours. It is also the owner's
 ## Apps
 - `client/` – public site. React + Vite, SCSS, Redux Toolkit, Stripe.
 - `dashboard/` – staff dashboard. React + TypeScript + Vite, shadcn/ui.
-- `server/` – Express API (ES modules, Drizzle, Knex is gone). Feature code is TypeScript in `server/modules/`; `index.js`, `modules/ai/ai.routes.js` and the `services/` email and AI helpers are still JS. Postgres on Supabase, auth via Supabase.
+- `server/` – Express API (ES modules, Drizzle, Knex is gone). The server is TypeScript throughout (feature code in `server/modules/`, entry `server/index.ts`). Postgres on Supabase, auth via Supabase.
 - `ai-service/` – FastAPI service behind the Milo chat widget (Gemini).
 - `notifications/` – BullMQ worker (TypeScript) that sends emails via Brevo SMTP.
 - `scripts/seeder/` – Python seeder for dashboard demo data.
@@ -55,7 +55,7 @@ Keep tests few and high-value. Do not aim for coverage numbers.
 - Schema changes: edit `server/db/drizzle/schema.ts`, write the SQL by hand in `server/db/sql/` and apply it in the Supabase SQL editor (`005_performance_indexes.sql` is the latest). `db/drizzle/0000_baseline.sql` is a snapshot of the whole schema made by `drizzle-kit generate`; never run it on the live database. Tests build their own database from `schema.ts`.
 - FAQ content lives in `client/src/data/faq.js`. It feeds both the Help & Contact page and Milo's typed-question matching (`miloMatch.js`). Edit answers and keywords there only.
 - Dashboard design: `dashboard/DESIGN.md` is the source of truth (type scale and roles, colour and status tones, page widths, radius, components, checklist). Read it before any dashboard UI work and update it in the same PR when a rule changes. Booking status colours come only from `dashboard/src/lib/status.ts` (tokens `success`, `warning`, `info`, `danger` in `App.css`). Typography: Inter (self-hosted via `@fontsource-variable/inter`), fluid type scale and tokens in `dashboard/src/App.css`. Page titles use `page-title`, subtitles `page-description`, section headings `section-title`; do not hand-pick `text-2xl font-bold` on new pages. Keep body text at `text-sm` or larger. Detail pages are built from `Panel`, `DetailList`/`DetailRow` (`components/DetailPanel.tsx`) and `StatusBadge`; start from `pages/BookingDetails.tsx`.
-- Roles come from the `user_roles` table (`requireRole` in `server/middleware/auth.js`). Never decide roles in the client.
+- Roles come from the `user_roles` table (`requireRole` in `server/middleware/auth.ts`). Never decide roles in the client.
 - Dates are `YYYY-MM-DD` strings. Compare them as strings, not with `setHours`, because the VPS runs in UTC.
 - Public site design: `client/DESIGN.md` is the source of truth (type scale, colour tokens, spacing, breakpoints, radius and shadow, components, checklist). Read it before any client UI work and update it in the same PR when a rule changes. The client and dashboard are meant to look different; each follows its own guide.
 
