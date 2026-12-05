@@ -1,5 +1,6 @@
 import { BrevoClient } from "@getbrevo/brevo";
 import "dotenv/config";
+import { escapeHtml } from "../lib/escapeHtml.js";
 
 const brevo = new BrevoClient({
   apiKey: process.env.BREVO_API_KEY as string,
@@ -65,7 +66,7 @@ export const sendPasswordReset = async ({
         <p style="color:rgba(255,255,255,0.85);margin:4px 0 0">CityGo Tours</p>
       </div>
       <div style="background:white;padding:32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
-        <p style="font-size:16px">Hi <strong>${name}</strong>,</p>
+        <p style="font-size:16px">Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>We received a password reset request for this email address.</p>
         <p>Your CityGo account was created using <strong>Google sign-in</strong> — 
         there is no password to reset.</p>
@@ -87,10 +88,10 @@ export const sendPasswordReset = async ({
         <p style="color:rgba(255,255,255,0.85);margin:4px 0 0">CityGo Tours</p>
       </div>
       <div style="background:white;padding:32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
-        <p style="font-size:16px">Hi <strong>${name}</strong>,</p>
+        <p style="font-size:16px">Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>We received a request to reset your CityGo password. Click the button below to choose a new one.</p>
         <div style="text-align:center;margin:32px 0">
-          <a href="${resetUrl}"
+          <a href="${escapeHtml(resetUrl)}"
              style="background:#9b1c1c;color:white;padding:14px 32px;border-radius:8px;
                     text-decoration:none;font-size:16px;font-weight:600;display:inline-block">
             Reset Password
@@ -101,7 +102,7 @@ export const sendPasswordReset = async ({
           you can safely ignore this email — your password won't change.
         </p>
         <p style="font-size:13px;color:#9ca3af;word-break:break-all">
-          Or copy this link: ${resetUrl}
+          Or copy this link: ${escapeHtml(resetUrl)}
         </p>
         <div style="border-top:1px solid #e5e7eb;margin-top:24px;padding-top:16px;
                     font-size:12px;color:#aaa;text-align:center">
@@ -130,7 +131,7 @@ export const sendWelcome = async ({ to, name }: Recipient) => {
         <p style="color:rgba(255,255,255,0.85);margin:4px 0 0">Istanbul City Experiences</p>
       </div>
       <div style="background:white;padding:32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
-        <p style="font-size:16px">Hi <strong>${name}</strong>,</p>
+        <p style="font-size:16px">Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>Welcome to CityGo — we're glad you're here.</p>
         <p>You can now browse and book Istanbul's best guided experiences, manage your bookings, and save your favourite tours.</p>
 
@@ -177,7 +178,7 @@ export const sendPasswordChanged = async ({ to, name }: Recipient) => {
         <p style="color:rgba(255,255,255,0.85);margin:4px 0 0">CityGo Tours</p>
       </div>
       <div style="background:white;padding:32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
-        <p style="font-size:16px">Hi <strong>${name}</strong>,</p>
+        <p style="font-size:16px">Hi <strong>${escapeHtml(name)}</strong>,</p>
         <p>Your CityGo password was successfully updated.</p>
 
         <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;
@@ -235,12 +236,12 @@ export const sendContactFormEmail = async ({
           <table style="width:100%;border-collapse:collapse;font-size:14px">
             <tr>
               <td style="padding:6px 0;color:#666;width:120px">Name</td>
-              <td style="padding:6px 0;font-weight:600">${name}</td>
+              <td style="padding:6px 0;font-weight:600">${escapeHtml(name)}</td>
             </tr>
             <tr>
               <td style="padding:6px 0;color:#666">Email</td>
               <td style="padding:6px 0;font-weight:600">
-                <a href="mailto:${email}" style="color:#1e556d">${email}</a>
+                <a href="mailto:${escapeHtml(email)}" style="color:#1e556d">${escapeHtml(email)}</a>
               </td>
             </tr>
             ${
@@ -248,7 +249,7 @@ export const sendContactFormEmail = async ({
                 ? `
             <tr>
               <td style="padding:6px 0;color:#666">Phone</td>
-              <td style="padding:6px 0;font-weight:600">${phone}</td>
+              <td style="padding:6px 0;font-weight:600">${escapeHtml(phone)}</td>
             </tr>`
                 : ""
             }
@@ -257,7 +258,7 @@ export const sendContactFormEmail = async ({
 
         <div>
           <p style="font-weight:600;margin-bottom:8px;font-size:14px">Message:</p>
-          <p style="font-size:15px;line-height:1.6;color:#374151;white-space:pre-wrap">${message}</p>
+          <p style="font-size:15px;line-height:1.6;color:#374151;white-space:pre-wrap">${escapeHtml(message)}</p>
         </div>
 
         <div style="border-top:1px solid #e5e7eb;margin-top:24px;padding-top:16px;font-size:12px;color:#aaa;text-align:center">
