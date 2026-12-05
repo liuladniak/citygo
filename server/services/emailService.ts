@@ -2,7 +2,7 @@ import { BrevoClient } from "@getbrevo/brevo";
 import "dotenv/config";
 
 const brevo = new BrevoClient({
-  apiKey: process.env.BREVO_API_KEY,
+  apiKey: process.env.BREVO_API_KEY as string,
 });
 
 const getClientUrl = () => {
@@ -18,23 +18,17 @@ const getClientUrl = () => {
 };
 const FROM = { name: "CityGo Tours", email: "citygo@liuladniak.com" };
 
-const formatDate = (dateStr) =>
-  new Date(dateStr).toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
 const baseStyle = `font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 600px; margin: 0 auto; color: #111;`;
 
 const SEED_EMAIL_DOMAIN = "@seed.example.com";
 
-const isSeedAddress = (address) =>
+const isSeedAddress = (address: unknown) =>
   typeof address === "string" &&
   address.trim().toLowerCase().endsWith(SEED_EMAIL_DOMAIN);
 
-const send = async ({ to, subject, html }) => {
+type Mail = { to: string; subject: string; html: string };
+
+const send = async ({ to, subject, html }: Mail) => {
   if (isSeedAddress(to)) {
     console.log(`Skipped email to seeded address ${to}: ${subject}`);
     return;
@@ -48,7 +42,7 @@ const send = async ({ to, subject, html }) => {
     });
     console.log(`Email sent to ${to}: ${subject}`);
   } catch (err) {
-    console.error("Email send failed:", err?.message ?? err);
+    console.error("Email send failed:", (err as Error)?.message ?? err);
   }
 };
 
@@ -57,6 +51,11 @@ export const sendPasswordReset = async ({
   name,
   resetUrl,
   isGoogleAccount = false,
+}: {
+  to: string;
+  name: string;
+  resetUrl: string;
+  isGoogleAccount?: boolean;
 }) => {
   const html = isGoogleAccount
     ? `
@@ -121,7 +120,9 @@ export const sendPasswordReset = async ({
   });
 };
 
-export const sendWelcome = async ({ to, name }) => {
+type Recipient = { to: string; name: string };
+
+export const sendWelcome = async ({ to, name }: Recipient) => {
   const html = `
     <div style="${baseStyle}">
       <div style="background:#1e556d;padding:24px 32px;border-radius:12px 12px 0 0">
@@ -168,7 +169,7 @@ export const sendWelcome = async ({ to, name }) => {
   });
 };
 
-export const sendPasswordChanged = async ({ to, name }) => {
+export const sendPasswordChanged = async ({ to, name }: Recipient) => {
   const html = `
     <div style="${baseStyle}">
       <div style="background:#1e556d;padding:24px 32px;border-radius:12px 12px 0 0">
@@ -212,7 +213,17 @@ export const sendPasswordChanged = async ({ to, name }) => {
     html,
   });
 };
-export const sendContactFormEmail = async ({ name, email, phone, message }) => {
+export const sendContactFormEmail = async ({
+  name,
+  email,
+  phone,
+  message,
+}: {
+  name: string;
+  email: string;
+  phone?: string | null;
+  message: string;
+}) => {
   const html = `
     <div style="${baseStyle}">
       <div style="background:#1e556d;padding:24px 32px;border-radius:12px 12px 0 0">
@@ -257,7 +268,7 @@ export const sendContactFormEmail = async ({ name, email, phone, message }) => {
   `;
 
   await send({
-    to: process.env.CONTACT_EMAIL,
+    to: process.env.CONTACT_EMAIL as string,
     subject: `Contact Form: ${name}`,
     html,
   });
