@@ -17,7 +17,6 @@ vi.mock("../../db/index.js", () => {
   q.then = (resolve: (v: unknown[]) => void) => resolve([]);
   return { db: q };
 });
-vi.mock("../../services/aiService.js", () => ({ getAiItinerary: vi.fn() }));
 
 import aiRoutes from "./ai.routes.js";
 
