@@ -2,7 +2,6 @@ import express from "express";
 import { asc, eq, ne } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { tourRatingSummary, tours } from "../../db/drizzle/schema.js";
-import { getAiItinerary } from "../../services/aiService.js";
 import axios from "axios";
 import { redact } from "../../lib/redact.js";
 import { checkAiCaps } from "../../lib/aiCaps.js";
@@ -170,16 +169,6 @@ router.post("/chat", async (req, res) => {
   } catch (err) {
     console.error("Milo chat error:", (err as Error).message);
     res.status(503).json({ error: "unavailable" });
-  }
-});
-
-router.post("/generate-itinerary", async (req, res, next) => {
-  try {
-    const { city } = req.body;
-    const aiData = await getAiItinerary(city);
-    res.json({ success: true, ...aiData });
-  } catch (error) {
-    next(error);
   }
 });
 
