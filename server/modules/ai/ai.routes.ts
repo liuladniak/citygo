@@ -12,7 +12,7 @@ import { getLimits } from "../../lib/aiCaps.js";
 
 const router = express.Router();
 
-const getTourContext = async (message) => {
+const getTourContext = async (message: string) => {
   try {
     const rows = await db
       .select({
@@ -89,7 +89,7 @@ const getTourContext = async (message) => {
       }
 
       // always include featured/bestseller tours as baseline
-      if (t.featured) score += 1;
+      if ((t as { featured?: boolean | null }).featured) score += 1;
 
       return { tour: t, score };
     });
@@ -116,7 +116,7 @@ const getTourContext = async (message) => {
 
     return relevant;
   } catch (err) {
-    console.error("Failed to fetch tour context:", err.message);
+    console.error("Failed to fetch tour context:", (err as Error).message);
     return "";
   }
 };
@@ -150,10 +150,9 @@ router.post("/chat", async (req, res) => {
     ? { ...getLimits(), perIp: Infinity }
     : undefined;
   const caps = await checkAiCaps(getRedis(), req.ip, limits);
-  if (!caps.allowed) {
-    return res
-      .status(caps.reason === "error" ? 503 : 429)
-      .json({ error: caps.reason === "error" ? "unavailable" : "limit" });
+  if ("reason" in caps) {
+    const failed = caps.reason === "error";
+    return res.status(failed ? 503 : 429).json({ error: failed ? "unavailable" : "limit" });
   }
 
   try {
@@ -168,7 +167,7 @@ router.post("/chat", async (req, res) => {
     }
     res.json({ reply: response.data.reply });
   } catch (err) {
-    console.error("Milo chat error:", err.message);
+    console.error("Milo chat error:", (err as Error).message);
     res.status(503).json({ error: "unavailable" });
   }
 });
