@@ -22,6 +22,7 @@ const getTourContext = async (message: string) => {
         category: tours.category,
         overview: tours.overview,
         slug: tours.slug,
+        featured: tours.featured,
         avg_rating: tourRatingSummary.avgRating,
         review_count: tourRatingSummary.reviewCount,
       })
@@ -89,7 +90,7 @@ const getTourContext = async (message: string) => {
       }
 
       // always include featured/bestseller tours as baseline
-      if ((t as { featured?: boolean | null }).featured) score += 1;
+      if (t.featured) score += 1;
 
       return { tour: t, score };
     });
