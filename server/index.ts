@@ -138,7 +138,7 @@ const realtime = createRealtime(server, {
 });
 // Requests nobody picks up within 5 minutes become "missed".
 cron.schedule("* * * * *", () => {
-  realtime.expireWaiting(5).catch((err) => console.error("[Milo] expire failed:", err.message));
+  realtime.expireWaiting(5).catch((err) => console.error("[Milo] expire failed:", (err as Error).message));
 });
 
 generateAutoTasks();
